@@ -36,8 +36,13 @@ def add_security_headers(response):
         "default-src 'self'; "
         "script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
         "style-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
-        "img-src 'self' data:;"
+        "img-src 'self' data:; "
+        "base-uri 'none'; "
+        "form-action 'self';"
     )
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+    response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
 
     # Explicitly set Cache-Control for static assets (Flask 2.3+ compatibility)
     if request.path.startswith('/static/'):
@@ -48,41 +53,72 @@ def add_security_headers(response):
 @app.route('/calculate', methods=['POST'])
 def calculate():
     try:
-        data = request.json
-        friends = data.get('friends', [])
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"error": "Invalid request: Payload must be a JSON object"}), 400
 
-        # Get chip values from request (sent from frontend localStorage)
+        friends = data.get('friends', [])
+        if not isinstance(friends, list):
+            return jsonify({"error": "Invalid request: 'friends' must be a list"}), 400
+        if len(friends) > 50:
+            return jsonify({"error": "Invalid request: Player limit of 50 exceeded"}), 400
+
+        # Validate friends list structure and names
+        names_seen = set()
+        for f in friends:
+            if not isinstance(f, list) or len(f) < 1:
+                return jsonify({"error": "Invalid request: Malformed friends list"}), 400
+            name = str(f[0]).strip()
+            if not name:
+                return jsonify({"error": "Invalid request: Empty player name"}), 400
+            if name.lower() in names_seen:
+                return jsonify({"error": "Invalid request: Duplicate player names detected"}), 400
+            names_seen.add(name.lower())
+
+        # Get and validate chip values
         chip_values = data.get('chip_values', DEFAULT_CHIP_VALUES)
         selected_chips = data.get('selected_chips', DEFAULT_SELECTED_CHIPS)
+        if not isinstance(chip_values, dict) or not isinstance(selected_chips, list):
+            return jsonify({"error": "Invalid request: Malformed chip settings"}), 400
+
+        buy_ins = data.get('buy_ins', {})
+        chip_counts = data.get('chip_counts', {})
+        if not isinstance(buy_ins, dict) or not isinstance(chip_counts, dict):
+            return jsonify({"error": "Invalid request: Malformed players data"}), 400
 
         # Calculation logic
         original_balances = {}
         chip_totals = {}
         buy_ins_dict = {}
+        processed_friends = []
 
-        for i, friend in enumerate(friends):
-            name, _ = friend
-            buy_in = data.get('buy_ins', {}).get(name, 0)
-            chip_counts = data.get('chip_counts', {}).get(name, {})
-            chip_total = sum(chip_counts.get(color, 0) * chip_values.get(color, 0)
+        for friend in friends:
+            name = str(friend[0]).strip()
+            player_buy_in = buy_ins.get(name, 0)
+            player_chip_counts = chip_counts.get(name, {})
+
+            if not isinstance(player_chip_counts, dict):
+                player_chip_counts = {}
+
+            chip_total = sum(float(player_chip_counts.get(color, 0)) * float(chip_values.get(color, 0))
                           for color in selected_chips if color in chip_values)
 
-            actual_balance = chip_total - buy_in
+            actual_balance = chip_total - player_buy_in
             original_balances[name] = actual_balance
             chip_totals[name] = chip_total
-            buy_ins_dict[name] = buy_in
-            friends[i] = (name, actual_balance)
+            buy_ins_dict[name] = player_buy_in
+            processed_friends.append((name, actual_balance))
 
-        total_imbalance = sum(amt for _, amt in friends)
+        total_imbalance = sum(amt for _, amt in processed_friends)
 
         # Calculate adjusted balances (after balancing)
         adjusted_balances = {}
         if abs(total_imbalance) > 0.01:
-            adj = -total_imbalance / len(friends)
-            for name, balance in friends:
+            adj = -total_imbalance / len(processed_friends)
+            for name, balance in processed_friends:
                 adjusted_balances[name] = balance + adj
         else:
-            for name, balance in friends:
+            for name, balance in processed_friends:
                 adjusted_balances[name] = balance
 
         # Generate transactions
@@ -105,7 +141,7 @@ def calculate():
 
         # Create detailed player summary
         players_summary = []
-        for name, _ in friends:
+        for name, _ in processed_friends:
             players_summary.append({
                 "name": name,
                 "buy_in": buy_ins_dict.get(name, 0),
