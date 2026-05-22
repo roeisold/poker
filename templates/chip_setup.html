@@ -39,9 +39,9 @@
         <form id="setupForm">
             <div class="row g-4" id="chipsContainer"></div>
             <div class="text-center mt-5">
-                <a href="/" class="btn btn-outline-secondary px-4 me-2">Cancel</a>
-                <button type="button" id="resetBtn" class="btn btn-outline-warning px-4 me-2">Reset to Defaults</button>
-                <button type="submit" class="btn btn-success px-5">Save Settings</button>
+                <a href="/" class="btn btn-outline-secondary px-4 me-2" title="Cancel changes and return to home" aria-label="Cancel changes and return to home">Cancel</a>
+                <button type="button" id="resetBtn" class="btn btn-outline-warning px-4 me-2" title="Reset all chip values to defaults" aria-label="Reset all chip values to defaults">Reset to Defaults</button>
+                <button type="submit" class="btn btn-success px-5" title="Save chip settings and return to home" aria-label="Save chip settings and return to home">Save Settings</button>
             </div>
         </form>
     </div>
@@ -75,7 +75,7 @@
             <div class="col-6 col-md-3">
                 <div class="chip-card ${selectedChips.includes(chip) ? 'active' : ''}" id="card-${escapedChip}">
                     <input type="checkbox" class="form-check-input chip-toggle" data-chip="${escapedChip}" ${selectedChips.includes(chip) ? 'checked' : ''} aria-label="Select ${escapedChip} chip">
-                    <div class="mt-2"><img src="/static/${escapedChip}-chip.jpg" class="chip-img-l" alt="${escapedChip} chip"></div>
+                    <div class="mt-2"><img src="/static/${escapedChip}-chip.jpg" class="chip-img-l" alt="${escapedChip} chip" loading="lazy"></div>
                     <div class="small text-muted text-uppercase mb-2">${escapedChip}</div>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-dark border-secondary">$</span>
