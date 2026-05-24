@@ -36,8 +36,15 @@ def add_security_headers(response):
         "default-src 'self'; "
         "script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
         "style-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
-        "img-src 'self' data:;"
+        "img-src 'self' data:; "
+        "base-uri 'none'; "
+        "form-action 'self';"
     )
+
+    # Defense-in-depth headers
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+    response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
 
     # Explicitly set Cache-Control for static assets (Flask 2.3+ compatibility)
     if request.path.startswith('/static/'):
@@ -48,12 +55,43 @@ def add_security_headers(response):
 @app.route('/calculate', methods=['POST'])
 def calculate():
     try:
-        data = request.json
+        data = request.get_json(silent=True)
+        if data is None:
+            return jsonify({"error": "Invalid request: JSON body required"}), 400
+
         friends = data.get('friends', [])
+        if not isinstance(friends, list):
+            return jsonify({"error": "Invalid request: 'friends' must be a list"}), 400
+
+        if len(friends) > 50:
+            return jsonify({"error": "Invalid request: Player limit of 50 exceeded"}), 400
+
+        buy_ins = data.get('buy_ins', {})
+        if not isinstance(buy_ins, dict):
+            return jsonify({"error": "Invalid request: 'buy_ins' must be a dictionary"}), 400
+
+        chip_counts = data.get('chip_counts', {})
+        if not isinstance(chip_counts, dict):
+            return jsonify({"error": "Invalid request: 'chip_counts' must be a dictionary"}), 400
 
         # Get chip values from request (sent from frontend localStorage)
         chip_values = data.get('chip_values', DEFAULT_CHIP_VALUES)
+        if not isinstance(chip_values, dict):
+            return jsonify({"error": "Invalid request: 'chip_values' must be a dictionary"}), 400
+
         selected_chips = data.get('selected_chips', DEFAULT_SELECTED_CHIPS)
+        if not isinstance(selected_chips, list):
+            return jsonify({"error": "Invalid request: 'selected_chips' must be a list"}), 400
+
+        # Duplicate player name detection (case-insensitive)
+        names_seen = set()
+        for f in friends:
+            if not isinstance(f, list) or len(f) < 1:
+                return jsonify({"error": "Invalid request: Each friend entry must be [name, value]"}), 400
+            name = str(f[0]).strip()
+            if name.lower() in names_seen:
+                return jsonify({"error": "Invalid request: Duplicate player names detected"}), 400
+            names_seen.add(name.lower())
 
         # Calculation logic
         original_balances = {}
