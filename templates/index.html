@@ -103,10 +103,13 @@
                         </div>
 
                         <!-- Transactions -->
-                        <h5 class="mb-3 mt-4">Transactions</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
+                            <h5 class="mb-0">Transactions</h5>
+                            <button id="copyBtn" onclick="copySettlementPlan()" class="btn btn-sm btn-success d-none" title="Copy settlement plan to clipboard">Copy Settlement Plan</button>
+                        </div>
                         <div id="transactionsList" class="list-group list-group-flush mb-4"></div>
 
-                        <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100">Reset All Data</button>
+                        <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100" title="Reset all player data and results" aria-label="Reset all player data and results">Reset All Data</button>
                     </div>
                 </div>
             </div>
@@ -182,6 +185,34 @@
             if (confirm('This will clear all player data and results. Continue?')) {
                 localStorage.removeItem('playerData');
                 window.location.reload();
+            }
+        }
+
+        // Copy settlement plan to clipboard
+        async function copySettlementPlan() {
+            const data = window.lastCalculationData;
+            if (!data || !data.transactions) return;
+
+            let text = "Poker Settlement Plan:\n";
+            if (data.transactions.length === 0) {
+                text += "Everyone is even!";
+            } else {
+                text += data.transactions.map(t => `${t.payer} pays ${t.receiver}: $${t.amount.toFixed(2)}`).join('\n');
+            }
+
+            try {
+                await navigator.clipboard.writeText(text);
+                const copyBtn = document.getElementById('copyBtn');
+                const originalText = copyBtn.innerText;
+                copyBtn.innerText = "✅ Copied!";
+                copyBtn.classList.replace('btn-success', 'btn-light');
+                setTimeout(() => {
+                    copyBtn.innerText = originalText;
+                    copyBtn.classList.replace('btn-light', 'btn-success');
+                }, 2000);
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+                alert('Failed to copy to clipboard');
             }
         }
 
@@ -288,6 +319,8 @@
                     });
 
                     const data = await res.json();
+                    window.lastCalculationData = data;
+                    document.getElementById('copyBtn').classList.remove('d-none');
                 
                     // Populate player summary table
                     const playersTable = document.getElementById('playersSummaryTable');
