@@ -21,17 +21,11 @@ def run_test():
         page.fill(".friend-name", payload)
         page.fill(".buy-in", "10")
 
-        # Add another player so we have a transaction
-        page.click("#addPlayerBtn")
-        # Wait a bit for the new player entry to appear
-        page.wait_for_selector(".friend-entry:nth-child(2)")
+        # Fill the second player's name (already exists)
         page.fill(".friend-entry:nth-child(2) .friend-name", "Bob")
         page.fill(".friend-entry:nth-child(2) .buy-in", "0")
 
         # Give Bob some chips so he's a creditor or debtor
-        # In this case, payer = me (10 buy in, 0 chips), receiver = Bob (0 buy in, some chips)
-        # Wait, let's just make sure Bob has chips.
-        # Find the first chip input for Bob
         page.fill(".friend-entry:nth-child(2) .white-count", "100") # 100 * 0.25 = 25
 
         # Click calculate

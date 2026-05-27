@@ -64,7 +64,7 @@
             <div class="chip-display" id="chipDisplay"></div>
 
             <div class="mt-3">
-                <a href="/chip-setup" class="btn btn-sm btn-outline-light rounded-pill">⚙️ Setup Chip Values</a>
+                <a href="/chip-setup" class="btn btn-sm btn-outline-light rounded-pill" title="Setup Chip Values" aria-label="Setup Chip Values">⚙️ Setup Chip Values</a>
             </div>
         </div>
     </div>
@@ -76,8 +76,8 @@
                     <div id="friendsList"></div>
 
                     <div class="d-flex justify-content-between mt-4">
-                        <button type="button" class="btn btn-outline-secondary" id="addPlayerBtn">+ Add Player</button>
-                        <button type="submit" class="btn btn-success px-4 fw-bold">Calculate Debts</button>
+                        <button type="button" class="btn btn-outline-secondary" id="addPlayerBtn" title="Add another player">+ Add Player</button>
+                        <button type="submit" class="btn btn-success px-4 fw-bold" title="Calculate debts and transactions">Calculate Debts</button>
                     </div>
                 </form>
 
@@ -103,10 +103,13 @@
                         </div>
 
                         <!-- Transactions -->
-                        <h5 class="mb-3 mt-4">Transactions</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
+                            <h5 class="mb-0">Transactions</h5>
+                            <button id="copyBtn" onclick="copySettlementPlan()" class="btn btn-sm btn-outline-success" title="Copy settlement plan to clipboard">Copy Plan</button>
+                        </div>
                         <div id="transactionsList" class="list-group list-group-flush mb-4"></div>
 
-                        <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100">Reset All Data</button>
+                        <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100" title="Reset all player data and results" aria-label="Reset all player data and results">Reset All Data</button>
                     </div>
                 </div>
             </div>
@@ -177,6 +180,39 @@
             return null;
         }
 
+        // Copy settlement plan to clipboard
+        async function copySettlementPlan() {
+            const transactions = document.querySelectorAll('#transactionsList .list-group-item');
+            let text = 'Poker Settlement Plan: ';
+
+            if (transactions.length === 0 || (transactions.length === 1 && transactions[0].textContent.includes('Everyone is even!'))) {
+                text += 'Everyone is even!';
+            } else {
+                const lines = [];
+                transactions.forEach(t => {
+                    const payer = t.querySelector('.text-danger').textContent;
+                    const receiver = t.querySelector('.text-success').textContent;
+                    const amount = t.querySelector('.fs-5').textContent;
+                    lines.push(`${payer} pays ${receiver}: $${amount}`);
+                });
+                text += '\n' + lines.join('\n');
+            }
+
+            try {
+                await navigator.clipboard.writeText(text);
+                const copyBtn = document.getElementById('copyBtn');
+                const originalText = copyBtn.innerText;
+                copyBtn.innerText = '✅ Copied!';
+                copyBtn.classList.replace('btn-outline-success', 'btn-success');
+                setTimeout(() => {
+                    copyBtn.innerText = originalText;
+                    copyBtn.classList.replace('btn-success', 'btn-outline-success');
+                }, 2000);
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+            }
+        }
+
         // Clear all data
         function clearAllData() {
             if (confirm('This will clear all player data and results. Continue?')) {
@@ -196,7 +232,7 @@
                 const div = document.createElement('div');
                 div.className = 'friend-entry';
                 const escapedName = escapeHTML(playerData?.name || '');
-                let html = `<div class="row g-3 mb-3 align-items-center"><div class="col-6"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="text" class="friend-name" placeholder="Name" required autocomplete="off" value="${escapedName}"></div></div><div class="col-4"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="number" class="buy-in" placeholder="Buy In" step="0.5" autocomplete="off" value="${playerData?.buyIn || ''}"></div></div><div class="col-2 text-end"><button type="button" class="btn btn-outline-danger remove-player-btn w-100" aria-label="Remove player">×</button></div></div><div class="d-flex flex-wrap justify-content-start">`;
+                let html = `<div class="row g-3 mb-3 align-items-center"><div class="col-6"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="text" class="friend-name" placeholder="Name" required autocomplete="off" value="${escapedName}"></div></div><div class="col-4"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="number" class="buy-in" placeholder="Buy In" step="0.5" autocomplete="off" value="${playerData?.buyIn || ''}"></div></div><div class="col-2 text-end"><button type="button" class="btn btn-outline-danger remove-player-btn w-100" title="Remove player" aria-label="Remove player">×</button></div></div><div class="d-flex flex-wrap justify-content-start">`;
 
                 selectedChips.forEach(chip => {
                     const chipCount = playerData?.chipCounts?.[chip] || '0';
@@ -210,6 +246,11 @@
 
                 div.innerHTML = html + `</div>`;
                 friendsList.appendChild(div);
+
+                // Auto-focus the name input for new players
+                if (!playerData) {
+                    div.querySelector('.friend-name').focus();
+                }
 
                 // Add remove button handler
                 div.querySelector('.remove-player-btn').onclick = () => {
