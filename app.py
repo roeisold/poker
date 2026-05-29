@@ -48,23 +48,53 @@ def add_security_headers(response):
 @app.route('/calculate', methods=['POST'])
 def calculate():
     try:
-        data = request.json
+        data = request.get_json(silent=True)
+        if data is None:
+            return jsonify({"error": "Invalid request: Malformed JSON"}), 400
+
         friends = data.get('friends', [])
+        if not isinstance(friends, list):
+            return jsonify({"error": "Invalid request: 'friends' must be a list"}), 400
+        if len(friends) > 100:
+            return jsonify({"error": "Invalid request: Maximum 100 players allowed"}), 400
 
         # Get chip values from request (sent from frontend localStorage)
         chip_values = data.get('chip_values', DEFAULT_CHIP_VALUES)
+        if not isinstance(chip_values, dict):
+            return jsonify({"error": "Invalid request: 'chip_values' must be a dictionary"}), 400
+
         selected_chips = data.get('selected_chips', DEFAULT_SELECTED_CHIPS)
+        if not isinstance(selected_chips, list):
+            return jsonify({"error": "Invalid request: 'selected_chips' must be a list"}), 400
+
+        buy_ins = data.get('buy_ins', {})
+        if not isinstance(buy_ins, dict):
+            return jsonify({"error": "Invalid request: 'buy_ins' must be a dictionary"}), 400
+
+        chip_counts = data.get('chip_counts', {})
+        if not isinstance(chip_counts, dict):
+            return jsonify({"error": "Invalid request: 'chip_counts' must be a dictionary"}), 400
 
         # Calculation logic
         original_balances = {}
         chip_totals = {}
         buy_ins_dict = {}
+        names_set = set()
 
         for i, friend in enumerate(friends):
-            name, _ = friend
-            buy_in = data.get('buy_ins', {}).get(name, 0)
-            chip_counts = data.get('chip_counts', {}).get(name, {})
-            chip_total = sum(chip_counts.get(color, 0) * chip_values.get(color, 0)
+            if not isinstance(friend, list) or len(friend) < 2 or not isinstance(friend[0], str):
+                return jsonify({"error": "Invalid request: Each friend entry must be [name, value]"}), 400
+
+            name = friend[0]
+            if name.lower() in names_set:
+                return jsonify({"error": "Invalid request: Duplicate player names detected"}), 400
+            names_set.add(name.lower())
+
+            buy_in = buy_ins.get(name, 0)
+            player_chip_counts = chip_counts.get(name, {})
+            if not isinstance(player_chip_counts, dict):
+                player_chip_counts = {}
+            chip_total = sum(player_chip_counts.get(color, 0) * chip_values.get(color, 0)
                           for color in selected_chips if color in chip_values)
 
             actual_balance = chip_total - buy_in
