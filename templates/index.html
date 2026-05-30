@@ -64,7 +64,7 @@
             <div class="chip-display" id="chipDisplay"></div>
 
             <div class="mt-3">
-                <a href="/chip-setup" class="btn btn-sm btn-outline-light rounded-pill">⚙️ Setup Chip Values</a>
+                <a href="/chip-setup" class="btn btn-sm btn-outline-light rounded-pill" title="Setup Chip Values" aria-label="Setup Chip Values">⚙️ Setup Chip Values</a>
             </div>
         </div>
     </div>
@@ -76,8 +76,8 @@
                     <div id="friendsList"></div>
 
                     <div class="d-flex justify-content-between mt-4">
-                        <button type="button" class="btn btn-outline-secondary" id="addPlayerBtn">+ Add Player</button>
-                        <button type="submit" class="btn btn-success px-4 fw-bold">Calculate Debts</button>
+                        <button type="button" class="btn btn-outline-secondary" id="addPlayerBtn" title="Add a new player entry">+ Add Player</button>
+                        <button type="submit" class="btn btn-success px-4 fw-bold" title="Calculate debt settlement based on current chips">Calculate Debts</button>
                     </div>
                 </form>
 
@@ -103,10 +103,13 @@
                         </div>
 
                         <!-- Transactions -->
-                        <h5 class="mb-3 mt-4">Transactions</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
+                            <h5 class="mb-0">Transactions</h5>
+                            <button id="copyPlanBtn" class="btn btn-sm btn-outline-success" style="display:none">📋 Copy Plan</button>
+                        </div>
                         <div id="transactionsList" class="list-group list-group-flush mb-4"></div>
 
-                        <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100">Reset All Data</button>
+                        <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100" title="Reset all player data and results" aria-label="Reset all player data and results">Reset All Data</button>
                     </div>
                 </div>
             </div>
@@ -146,6 +149,34 @@
         }
 
         updateChipDisplay();
+
+        let currentTransactions = [];
+
+        async function copySettlementPlan() {
+            if (currentTransactions.length === 0) {
+                const text = "Poker Settlement Plan: Everyone is even!";
+                await navigator.clipboard.writeText(text);
+            } else {
+                const text = "Poker Settlement Plan:\n" + currentTransactions.map(t =>
+                    `${t.payer} pays ${t.receiver}: $${t.amount.toFixed(2)}`
+                ).join('\n');
+                await navigator.clipboard.writeText(text);
+            }
+
+            const btn = document.getElementById('copyPlanBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '✅ Copied!';
+            btn.classList.remove('btn-outline-success');
+            btn.classList.add('btn-success');
+
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.classList.remove('btn-success');
+                btn.classList.add('btn-outline-success');
+            }, 2000);
+        }
+
+        document.getElementById('copyPlanBtn').onclick = copySettlementPlan;
 
         // Save player data to localStorage
         function savePlayerData() {
@@ -196,7 +227,7 @@
                 const div = document.createElement('div');
                 div.className = 'friend-entry';
                 const escapedName = escapeHTML(playerData?.name || '');
-                let html = `<div class="row g-3 mb-3 align-items-center"><div class="col-6"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="text" class="friend-name" placeholder="Name" required autocomplete="off" value="${escapedName}"></div></div><div class="col-4"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="number" class="buy-in" placeholder="Buy In" step="0.5" autocomplete="off" value="${playerData?.buyIn || ''}"></div></div><div class="col-2 text-end"><button type="button" class="btn btn-outline-danger remove-player-btn w-100" aria-label="Remove player">×</button></div></div><div class="d-flex flex-wrap justify-content-start">`;
+                let html = `<div class="row g-3 mb-3 align-items-center"><div class="col-6"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="text" class="friend-name" placeholder="Name" required autocomplete="off" value="${escapedName}"></div></div><div class="col-4"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="number" class="buy-in" placeholder="Buy In" step="0.5" autocomplete="off" value="${playerData?.buyIn || ''}"></div></div><div class="col-2 text-end"><button type="button" class="btn btn-outline-danger remove-player-btn w-100" aria-label="Remove player" title="Remove player">×</button></div></div><div class="d-flex flex-wrap justify-content-start">`;
 
                 selectedChips.forEach(chip => {
                     const chipCount = playerData?.chipCounts?.[chip] || '0';
@@ -233,7 +264,13 @@
                 createPlayer();
             }
 
-            document.getElementById('addPlayerBtn').onclick = () => createPlayer();
+            document.getElementById('addPlayerBtn').onclick = () => {
+                createPlayer();
+                const names = document.querySelectorAll('.friend-name');
+                if (names.length > 0) {
+                    names[names.length - 1].focus();
+                }
+            };
 
             form.onsubmit = async (e) => {
                 e.preventDefault();
@@ -316,6 +353,7 @@
                     playersTable.innerHTML = summaryHtml;
 
                     // Populate transactions
+                    currentTransactions = data.transactions;
                     const container = document.getElementById('transactionsList');
                     container.innerHTML = data.transactions.map(t => `
                         <div class="list-group-item bg-transparent border-secondary d-flex justify-content-between align-items-center py-3">
@@ -324,6 +362,7 @@
                         </div>
                     `).join('') || '<div class="text-center text-muted">Everyone is even!</div>';
 
+                    document.getElementById('copyPlanBtn').style.display = 'block';
                     document.getElementById('resultsCard').style.display = 'block';
                     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
                 } catch (error) {
