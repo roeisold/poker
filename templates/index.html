@@ -106,6 +106,7 @@
                         <h5 class="mb-3 mt-4">Transactions</h5>
                         <div id="transactionsList" class="list-group list-group-flush mb-4"></div>
 
+                        <button id="copyBtn" onclick="copySettlementPlan()" class="btn btn-outline-success w-100 mb-2" title="Copy settlement plan to clipboard" aria-label="Copy settlement plan to clipboard">Copy Settlement Plan</button>
                         <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100">Reset All Data</button>
                     </div>
                 </div>
@@ -131,6 +132,7 @@
         // Load from localStorage or use defaults
         let chipValues = JSON.parse(localStorage.getItem('chipValues')) || {{ chip_values|tojson }};
         let selectedChips = JSON.parse(localStorage.getItem('selectedChips')) || {{ selected_chips|tojson }};
+        let lastResults = null;
 
         // Update chip display in header
         function updateChipDisplay() {
@@ -182,6 +184,38 @@
             if (confirm('This will clear all player data and results. Continue?')) {
                 localStorage.removeItem('playerData');
                 window.location.reload();
+            }
+        }
+
+        async function copySettlementPlan() {
+            if (!lastResults) return;
+
+            const copyBtn = document.getElementById('copyBtn');
+            let text = "Poker Settlement Plan:\n";
+
+            if (lastResults.transactions && lastResults.transactions.length > 0) {
+                text += lastResults.transactions.map(t => `${t.payer} pays ${t.receiver}: $${t.amount.toFixed(2)}`).join('\n');
+            } else {
+                text += "Everyone is even!";
+            }
+
+            try {
+                await navigator.clipboard.writeText(text);
+
+                // Visual feedback
+                const originalText = copyBtn.innerText;
+                const originalClass = copyBtn.className;
+
+                copyBtn.innerText = "✅ Copied!";
+                copyBtn.className = "btn btn-success w-100 mb-2";
+
+                setTimeout(() => {
+                    copyBtn.innerText = originalText;
+                    copyBtn.className = originalClass;
+                }, 2000);
+            } catch (err) {
+                console.error('Failed to copy text: ', err);
+                alert('Failed to copy to clipboard');
             }
         }
 
@@ -288,6 +322,7 @@
                     });
 
                     const data = await res.json();
+                    lastResults = data;
                 
                     // Populate player summary table
                     const playersTable = document.getElementById('playersSummaryTable');
