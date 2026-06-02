@@ -10,6 +10,8 @@ def run_test():
 
         # Navigate to the app
         try:
+            page.on("console", lambda msg: print(f"Browser console: {msg.text}"))
+            page.on("pageerror", lambda err: print(f"Browser error: {err}"))
             page.goto("http://127.0.0.1:5000")
         except Exception as e:
             print(f"Error navigating to page: {e}")
