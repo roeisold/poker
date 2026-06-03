@@ -48,12 +48,33 @@ def add_security_headers(response):
 @app.route('/calculate', methods=['POST'])
 def calculate():
     try:
-        data = request.json
+        data = request.get_json(silent=True)
+        if data is None:
+            return jsonify({"error": "Invalid request: Malformed JSON"}), 400
+
         friends = data.get('friends', [])
+        if not isinstance(friends, list):
+            return jsonify({"error": "Invalid request: 'friends' must be a list"}), 400
+
+        if len(friends) > 100:
+            return jsonify({"error": "Invalid request: Too many players (max 100)"}), 400
 
         # Get chip values from request (sent from frontend localStorage)
         chip_values = data.get('chip_values', DEFAULT_CHIP_VALUES)
+        if not isinstance(chip_values, dict):
+            return jsonify({"error": "Invalid request: 'chip_values' must be a dictionary"}), 400
+
         selected_chips = data.get('selected_chips', DEFAULT_SELECTED_CHIPS)
+        if not isinstance(selected_chips, list):
+            return jsonify({"error": "Invalid request: 'selected_chips' must be a list"}), 400
+
+        buy_ins_payload = data.get('buy_ins', {})
+        if not isinstance(buy_ins_payload, dict):
+            return jsonify({"error": "Invalid request: 'buy_ins' must be a dictionary"}), 400
+
+        chip_counts_payload = data.get('chip_counts', {})
+        if not isinstance(chip_counts_payload, dict):
+            return jsonify({"error": "Invalid request: 'chip_counts' must be a dictionary"}), 400
 
         # Calculation logic
         original_balances = {}
@@ -61,11 +82,30 @@ def calculate():
         buy_ins_dict = {}
 
         for i, friend in enumerate(friends):
-            name, _ = friend
-            buy_in = data.get('buy_ins', {}).get(name, 0)
-            chip_counts = data.get('chip_counts', {}).get(name, {})
-            chip_total = sum(chip_counts.get(color, 0) * chip_values.get(color, 0)
-                          for color in selected_chips if color in chip_values)
+            if not isinstance(friend, list) or len(friend) < 2 or not isinstance(friend[0], str):
+                return jsonify({"error": "Invalid request: Each friend entry must be [name, value]"}), 400
+
+            name = friend[0]
+
+            # Ensure buy_in is a number
+            raw_buy_in = buy_ins_payload.get(name, 0)
+            buy_in = float(raw_buy_in) if isinstance(raw_buy_in, (int, float)) else 0
+
+            chip_counts = chip_counts_payload.get(name, {})
+            if not isinstance(chip_counts, dict):
+                chip_counts = {}
+
+            # Ensure chip counts and values are numbers
+            chip_total = 0
+            for color in selected_chips:
+                if color in chip_values:
+                    val = chip_values[color]
+                    count = chip_counts.get(color, 0)
+
+                    val = float(val) if isinstance(val, (int, float)) else 0
+                    count = float(count) if isinstance(count, (int, float)) else 0
+
+                    chip_total += count * val
 
             actual_balance = chip_total - buy_in
             original_balances[name] = actual_balance
