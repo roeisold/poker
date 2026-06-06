@@ -83,7 +83,12 @@
 
                 <div id="resultsCard" class="card bg-dark border-secondary mt-5" style="display:none">
                     <div class="card-body p-4">
-                        <h4 class="text-success mb-4">Settlement Plan</h4>
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h4 class="text-success mb-0">Settlement Plan</h4>
+                            <button type="button" class="btn btn-sm btn-outline-success" id="copyResultsBtn" title="Copy results to clipboard" aria-label="Copy results to clipboard">
+                                📋 Copy Results
+                            </button>
+                        </div>
 
                         <!-- Player Summary Table -->
                         <h5 class="mb-3">Player Summary</h5>
@@ -325,6 +330,47 @@
                     `).join('') || '<div class="text-center text-muted">Everyone is even!</div>';
 
                     document.getElementById('resultsCard').style.display = 'block';
+
+                    // Set up copy button
+                    document.getElementById('copyResultsBtn').onclick = () => {
+                        if (!navigator.clipboard) {
+                            alert("Clipboard API not available in this browser.");
+                            return;
+                        }
+                        let text = "POKER SETTLEMENT PLAN\n\n";
+                        text += "PLAYER SUMMARY:\n";
+                        data.players_summary.forEach(p => {
+                            text += `${p.name}: Buy In: ${p.buy_in.toFixed(2)}, Chips: ${p.chip_total.toFixed(2)}, P/L: ${(p.profit_loss_balanced >= 0 ? '+' : '')}${p.profit_loss_balanced.toFixed(2)}\n`;
+                        });
+
+                        if (data.has_imbalance) {
+                            text += `Total Imbalance: ${(data.total_imbalance >= 0 ? '+' : '')}${data.total_imbalance.toFixed(2)}\n`;
+                        }
+
+                        text += "\nTRANSACTIONS:\n";
+                        if (data.transactions.length > 0) {
+                            data.transactions.forEach(t => {
+                                text += `${t.payer} pays ${t.receiver}: ${t.amount.toFixed(2)}\n`;
+                            });
+                        } else {
+                            text += "Everyone is even!\n";
+                        }
+
+                        navigator.clipboard.writeText(text).then(() => {
+                            const btn = document.getElementById('copyResultsBtn');
+                            const originalContent = btn.innerHTML;
+                            btn.innerHTML = '✅ Copied!';
+                            btn.classList.remove('btn-outline-success');
+                            btn.classList.add('btn-success');
+
+                            setTimeout(() => {
+                                btn.innerHTML = originalContent;
+                                btn.classList.remove('btn-success');
+                                btn.classList.add('btn-outline-success');
+                            }, 2000);
+                        });
+                    };
+
                     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
                 } catch (error) {
                     console.error('Error calculating debts:', error);
