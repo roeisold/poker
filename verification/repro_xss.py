@@ -15,23 +15,16 @@ def run_test():
             print(f"Error navigating to page: {e}")
             return
 
-        # Add a player with an XSS payload in the name
-        # We need to find the first player name input
+        # Ensure we have at least 2 players and fill them
         payload = "<img src=x onerror=window.xss_triggered=true>"
-        page.fill(".friend-name", payload)
-        page.fill(".buy-in", "10")
 
-        # Add another player so we have a transaction
-        page.click("#addPlayerBtn")
-        # Wait a bit for the new player entry to appear
-        page.wait_for_selector(".friend-entry:nth-child(2)")
+        # Fill first player
+        page.fill(".friend-entry:nth-child(1) .friend-name", payload)
+        page.fill(".friend-entry:nth-child(1) .buy-in", "10")
+
+        # Fill second player
         page.fill(".friend-entry:nth-child(2) .friend-name", "Bob")
         page.fill(".friend-entry:nth-child(2) .buy-in", "0")
-
-        # Give Bob some chips so he's a creditor or debtor
-        # In this case, payer = me (10 buy in, 0 chips), receiver = Bob (0 buy in, some chips)
-        # Wait, let's just make sure Bob has chips.
-        # Find the first chip input for Bob
         page.fill(".friend-entry:nth-child(2) .white-count", "100") # 100 * 0.25 = 25
 
         # Click calculate
