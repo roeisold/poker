@@ -39,6 +39,11 @@ def add_security_headers(response):
         "img-src 'self' data:;"
     )
 
+    # Additional security headers
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+
     # Explicitly set Cache-Control for static assets (Flask 2.3+ compatibility)
     if request.path.startswith('/static/'):
         response.headers['Cache-Control'] = 'public, max-age=31536000'
@@ -48,23 +53,51 @@ def add_security_headers(response):
 @app.route('/calculate', methods=['POST'])
 def calculate():
     try:
-        data = request.json
+        data = request.get_json(silent=True)
+        if not data:
+            return jsonify({"error": "Invalid JSON"}), 400
+
         friends = data.get('friends', [])
+        if not isinstance(friends, list):
+            return jsonify({"error": "Invalid request: friends must be a list"}), 400
+
+        # Anti-DoS: Limit number of players
+        if len(friends) > 100:
+            return jsonify({"error": "Too many players (max 100)"}), 400
 
         # Get chip values from request (sent from frontend localStorage)
         chip_values = data.get('chip_values', DEFAULT_CHIP_VALUES)
         selected_chips = data.get('selected_chips', DEFAULT_SELECTED_CHIPS)
+
+        if not isinstance(chip_values, dict) or not isinstance(selected_chips, list):
+            return jsonify({"error": "Invalid chip configuration"}), 400
 
         # Calculation logic
         original_balances = {}
         chip_totals = {}
         buy_ins_dict = {}
 
+        buy_ins_payload = data.get('buy_ins', {})
+        chip_counts_payload = data.get('chip_counts', {})
+
+        if not isinstance(buy_ins_payload, dict) or not isinstance(chip_counts_payload, dict):
+            return jsonify({"error": "Invalid input data format"}), 400
+
         for i, friend in enumerate(friends):
-            name, _ = friend
-            buy_in = data.get('buy_ins', {}).get(name, 0)
-            chip_counts = data.get('chip_counts', {}).get(name, {})
-            chip_total = sum(chip_counts.get(color, 0) * chip_values.get(color, 0)
+            if not isinstance(friend, list) or len(friend) < 1 or not isinstance(friend[0], str):
+                return jsonify({"error": "Invalid request: Each friend entry must be [name, value]"}), 400
+
+            name = friend[0]
+            buy_in = buy_ins_payload.get(name, 0)
+            if not isinstance(buy_in, (int, float)):
+                buy_in = 0
+
+            chip_counts = chip_counts_payload.get(name, {})
+            if not isinstance(chip_counts, dict):
+                chip_counts = {}
+
+            chip_total = sum((chip_counts.get(color, 0) if isinstance(chip_counts.get(color), (int, float)) else 0) *
+                          (chip_values.get(color, 0) if isinstance(chip_values.get(color), (int, float)) else 0)
                           for color in selected_chips if color in chip_values)
 
             actual_balance = chip_total - buy_in
