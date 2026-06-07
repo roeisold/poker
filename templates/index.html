@@ -64,7 +64,7 @@
             <div class="chip-display" id="chipDisplay"></div>
 
             <div class="mt-3">
-                <a href="/chip-setup" class="btn btn-sm btn-outline-light rounded-pill">⚙️ Setup Chip Values</a>
+                <a href="/chip-setup" class="btn btn-sm btn-outline-light rounded-pill" title="Setup chip values" aria-label="Setup chip values">⚙️ Setup Chip Values</a>
             </div>
         </div>
     </div>
@@ -76,8 +76,8 @@
                     <div id="friendsList"></div>
 
                     <div class="d-flex justify-content-between mt-4">
-                        <button type="button" class="btn btn-outline-secondary" id="addPlayerBtn">+ Add Player</button>
-                        <button type="submit" class="btn btn-success px-4 fw-bold">Calculate Debts</button>
+                        <button type="button" class="btn btn-outline-secondary" id="addPlayerBtn" title="Add a new player" aria-label="Add a new player">+ Add Player</button>
+                        <button type="submit" class="btn btn-success px-4 fw-bold" title="Calculate settlements" aria-label="Calculate settlements">Calculate Debts</button>
                     </div>
                 </form>
 
@@ -103,10 +103,13 @@
                         </div>
 
                         <!-- Transactions -->
-                        <h5 class="mb-3 mt-4">Transactions</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
+                            <h5 class="mb-0">Transactions</h5>
+                            <button id="copyBtn" type="button" class="btn btn-sm btn-outline-success" title="Copy settlement plan to clipboard" aria-label="Copy settlement plan to clipboard">📋 Copy Plan</button>
+                        </div>
                         <div id="transactionsList" class="list-group list-group-flush mb-4"></div>
 
-                        <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100">Reset All Data</button>
+                        <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100" title="Clear all data and reset" aria-label="Clear all data and reset">Reset All Data</button>
                     </div>
                 </div>
             </div>
@@ -146,6 +149,62 @@
         }
 
         updateChipDisplay();
+
+        async function copyResults() {
+            const copyBtn = document.getElementById('copyBtn');
+            if (!navigator.clipboard) {
+                alert('Clipboard API not available in this browser.');
+                return;
+            }
+
+            const playersTable = document.getElementById('playersSummaryTable');
+            const transactionsList = document.getElementById('transactionsList');
+
+            let text = "POKER SETTLEMENT PLAN\n\n";
+            text += "PLAYER SUMMARY:\n";
+
+            playersTable.querySelectorAll('tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length === 5) {
+                    const name = cells[0].innerText.trim();
+                    const buyIn = cells[1].innerText.trim();
+                    const chips = cells[2].innerText.trim();
+                    const pl = cells[3].innerText.trim();
+                    const after = cells[4].innerText.trim();
+                    text += `${name}: Buy-in: ${buyIn}, Chips: ${chips}, P/L: ${pl}, After: ${after}\n`;
+                } else if (cells.length === 2) {
+                    text += `\n${cells[0].innerText.trim()}: ${cells[1].innerText.trim()}\n`;
+                }
+            });
+
+            text += "\nTRANSACTIONS:\n";
+            const transactions = transactionsList.querySelectorAll('.list-group-item');
+            if (transactions.length === 0 || transactions[0].innerText.includes('Everyone is even')) {
+                text += "Everyone is even!\n";
+            } else {
+                transactions.forEach(t => {
+                    text += `- ${t.innerText.replace(/\s+/g, ' ').trim()}\n`;
+                });
+            }
+
+            try {
+                await navigator.clipboard.writeText(text);
+                const originalText = copyBtn.innerHTML;
+                copyBtn.innerHTML = "✅ Copied!";
+                copyBtn.classList.remove('btn-outline-success');
+                copyBtn.classList.add('btn-success');
+                setTimeout(() => {
+                    copyBtn.innerHTML = originalText;
+                    copyBtn.classList.remove('btn-success');
+                    copyBtn.classList.add('btn-outline-success');
+                }, 2000);
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+                alert('Failed to copy to clipboard.');
+            }
+        }
+
+        document.getElementById('copyBtn').onclick = copyResults;
 
         // Save player data to localStorage
         function savePlayerData() {
@@ -233,7 +292,15 @@
                 createPlayer();
             }
 
-            document.getElementById('addPlayerBtn').onclick = () => createPlayer();
+            document.getElementById('addPlayerBtn').onclick = () => {
+                createPlayer();
+                const entries = document.querySelectorAll('.friend-entry');
+                const lastEntry = entries[entries.length - 1];
+                if (lastEntry) {
+                    const nameInput = lastEntry.querySelector('.friend-name');
+                    if (nameInput) nameInput.focus();
+                }
+            };
 
             form.onsubmit = async (e) => {
                 e.preventDefault();
