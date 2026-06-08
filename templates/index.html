@@ -103,7 +103,10 @@
                         </div>
 
                         <!-- Transactions -->
-                        <h5 class="mb-3 mt-4">Transactions</h5>
+                        <div class="d-flex align-items-center mb-3 mt-4">
+                            <h5 class="mb-0">Transactions</h5>
+                            <button id="copyBtn" type="button" class="btn btn-sm btn-outline-success ms-auto" title="Copy settlement plan to clipboard" aria-label="Copy settlement plan" style="display: none;">📋 Copy Plan</button>
+                        </div>
                         <div id="transactionsList" class="list-group list-group-flush mb-4"></div>
 
                         <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100">Reset All Data</button>
@@ -235,6 +238,33 @@
 
             document.getElementById('addPlayerBtn').onclick = () => createPlayer();
 
+            const copyBtn = document.getElementById('copyBtn');
+            copyBtn.onclick = async () => {
+                if (!window.lastTransactions || window.lastTransactions.length === 0) return;
+
+                if (!navigator.clipboard) {
+                    alert('Clipboard API not available in this browser.');
+                    return;
+                }
+
+                const text = window.lastTransactions
+                    .map(t => `${t.payer} pays ${t.receiver}: ${t.amount.toFixed(2)}`)
+                    .join('\n');
+
+                try {
+                    await navigator.clipboard.writeText(text);
+                    const originalHTML = copyBtn.innerHTML;
+                    copyBtn.innerHTML = '✅ Copied!';
+                    copyBtn.classList.replace('btn-outline-success', 'btn-success');
+                    setTimeout(() => {
+                        copyBtn.innerHTML = originalHTML;
+                        copyBtn.classList.replace('btn-success', 'btn-outline-success');
+                    }, 2000);
+                } catch (err) {
+                    console.error('Failed to copy: ', err);
+                }
+            };
+
             form.onsubmit = async (e) => {
                 e.preventDefault();
 
@@ -323,6 +353,14 @@
                             <span class="fs-5 fw-bold text-white">${t.amount.toFixed(2)}</span>
                         </div>
                     `).join('') || '<div class="text-center text-muted">Everyone is even!</div>';
+
+                    window.lastTransactions = data.transactions;
+                    const copyBtn = document.getElementById('copyBtn');
+                    if (data.transactions && data.transactions.length > 0) {
+                        copyBtn.style.display = 'block';
+                    } else {
+                        copyBtn.style.display = 'none';
+                    }
 
                     document.getElementById('resultsCard').style.display = 'block';
                     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
