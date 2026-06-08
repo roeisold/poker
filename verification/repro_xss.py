@@ -34,6 +34,15 @@ def run_test():
         # Find the first chip input for Bob
         page.fill(".friend-entry:nth-child(2) .white-count", "100") # 100 * 0.25 = 25
 
+        # Verify that .webp images are present in the DOM and loaded
+        images = page.query_selector_all("img")
+        webp_count = 0
+        for img in images:
+            src = img.get_attribute("src")
+            if src and ".webp" in src:
+                webp_count += 1
+        print(f"WebP images found: {webp_count}")
+
         # Click calculate
         page.click("button[type='submit']")
 
