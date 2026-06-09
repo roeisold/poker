@@ -9,3 +9,16 @@
     - Initial load: ~5.2MB transferred.
     - Subsequent loads: 0MB transferred (loaded from disk/memory cache).
     - Reduces load time for returning visitors from seconds (depending on connection) to near-instant for images.
+
+## 2026-06-09 - [Optimized Chip Assets]
+**Learning:** Migrating from large JPEG assets to optimized WebP format significantly reduces the initial payload size without sacrificing visual quality for small UI elements.
+**Action:** Use WebP with quality=80 and appropriate dimensions (200x200) for static chip images to minimize bandwidth and speed up page load.
+
+**Performance Impact:**
+- **What:** Converted 13 JPEG chip images to WebP and resized them to 200x200.
+- **Why:** The original JPEGs totaled 5.2MB, which is excessive for small chip icons.
+- **Measurement:**
+    - Original size: ~5.2MB
+    - Optimized size: ~88KB
+    - Total reduction: >98%
+    - Faster first-paint and reduced data usage for users.
