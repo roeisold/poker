@@ -60,12 +60,19 @@ def calculate():
         chip_totals = {}
         buy_ins_dict = {}
 
+        # Pre-calculate active chip values and cache lookups outside the loop for performance
+        active_chip_values = {c: chip_values.get(c, 0) for c in selected_chips if c in chip_values}
+        buy_ins_input = data.get('buy_ins', {})
+        chip_counts_input = data.get('chip_counts', {})
+
         for i, friend in enumerate(friends):
             name, _ = friend
-            buy_in = data.get('buy_ins', {}).get(name, 0)
-            chip_counts = data.get('chip_counts', {}).get(name, {})
-            chip_total = sum(chip_counts.get(color, 0) * chip_values.get(color, 0)
-                          for color in selected_chips if color in chip_values)
+            buy_in = buy_ins_input.get(name, 0)
+            player_chip_counts = chip_counts_input.get(name, {})
+
+            # Efficiently calculate total using pre-filtered chip values
+            chip_total = sum(player_chip_counts.get(color, 0) * val
+                          for color, val in active_chip_values.items())
 
             actual_balance = chip_total - buy_in
             original_balances[name] = actual_balance
