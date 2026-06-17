@@ -9,3 +9,7 @@
     - Initial load: ~5.2MB transferred.
     - Subsequent loads: 0MB transferred (loaded from disk/memory cache).
     - Reduces load time for returning visitors from seconds (depending on connection) to near-instant for images.
+
+## 2026-06-17 - [Static Image Optimization to WebP]
+**Learning:** Converting high-resolution JPEGs to optimized WebP format with reasonable dimensions (e.g., 200x200) and quality (80) can reduce asset size by over 98% with negligible visual impact on small UI elements like poker chips.
+**Action:** When working with static image assets, prioritize WebP format and ensure dimensions match the maximum intended display size to avoid serving unnecessary pixels.
