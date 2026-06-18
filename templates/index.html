@@ -76,8 +76,8 @@
                     <div id="friendsList"></div>
 
                     <div class="d-flex justify-content-between mt-4">
-                        <button type="button" class="btn btn-outline-secondary" id="addPlayerBtn">+ Add Player</button>
-                        <button type="submit" class="btn btn-success px-4 fw-bold">Calculate Debts</button>
+                        <button type="button" class="btn btn-outline-secondary" id="addPlayerBtn" title="Add a new player to the list">+ Add Player</button>
+                        <button type="submit" class="btn btn-success px-4 fw-bold" title="Calculate the settlement plan based on inputs">Calculate Debts</button>
                     </div>
                 </form>
 
@@ -103,7 +103,10 @@
                         </div>
 
                         <!-- Transactions -->
-                        <h5 class="mb-3 mt-4">Transactions</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
+                            <h5 class="mb-0">Transactions</h5>
+                            <button id="copyBtn" class="btn btn-sm btn-outline-success" title="Copy settlement plan to clipboard">📋 Copy Plan</button>
+                        </div>
                         <div id="transactionsList" class="list-group list-group-flush mb-4"></div>
 
                         <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100">Reset All Data</button>
@@ -185,6 +188,34 @@
             }
         }
 
+        async function copyTransactionsToClipboard() {
+            const btn = document.getElementById('copyBtn');
+            const items = document.querySelectorAll('.transaction-item');
+            if (items.length === 0) return;
+
+            let text = "Poker Settlement Plan:\n";
+            items.forEach(item => {
+                const payer = item.dataset.payer;
+                const receiver = item.dataset.receiver;
+                const amount = item.dataset.amount;
+                text += `${payer} pays ${receiver}: ${amount}\n`;
+            });
+
+            try {
+                await navigator.clipboard.writeText(text.trim());
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '✅ Copied!';
+                btn.classList.replace('btn-outline-success', 'btn-success');
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.replace('btn-success', 'btn-outline-success');
+                }, 2000);
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+                alert('Failed to copy to clipboard.');
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             const form = document.getElementById('playerForm');
             const friendsList = document.getElementById('friendsList');
@@ -192,11 +223,11 @@
             form.reset();
             friendsList.innerHTML = '';
 
-            const createPlayer = (playerData = null) => {
+            const createPlayer = (playerData = null, focus = false) => {
                 const div = document.createElement('div');
                 div.className = 'friend-entry';
                 const escapedName = escapeHTML(playerData?.name || '');
-                let html = `<div class="row g-3 mb-3 align-items-center"><div class="col-6"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="text" class="friend-name" placeholder="Name" required autocomplete="off" value="${escapedName}"></div></div><div class="col-4"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="number" class="buy-in" placeholder="Buy In" step="0.5" autocomplete="off" value="${playerData?.buyIn || ''}"></div></div><div class="col-2 text-end"><button type="button" class="btn btn-outline-danger remove-player-btn w-100" aria-label="Remove player">×</button></div></div><div class="d-flex flex-wrap justify-content-start">`;
+                let html = `<div class="row g-3 mb-3 align-items-center"><div class="col-6"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="text" class="friend-name" placeholder="Name" required autocomplete="off" value="${escapedName}"></div></div><div class="col-4"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="number" class="buy-in" placeholder="Buy In" step="0.5" autocomplete="off" value="${playerData?.buyIn || ''}"></div></div><div class="col-2 text-end"><button type="button" class="btn btn-outline-danger remove-player-btn w-100" aria-label="Remove player" title="Remove this player">×</button></div></div><div class="d-flex flex-wrap justify-content-start">`;
 
                 selectedChips.forEach(chip => {
                     const chipCount = playerData?.chipCounts?.[chip] || '0';
@@ -210,6 +241,10 @@
 
                 div.innerHTML = html + `</div>`;
                 friendsList.appendChild(div);
+
+                if (focus) {
+                    setTimeout(() => div.querySelector('.friend-name').focus(), 0);
+                }
 
                 // Add remove button handler
                 div.querySelector('.remove-player-btn').onclick = () => {
@@ -233,7 +268,8 @@
                 createPlayer();
             }
 
-            document.getElementById('addPlayerBtn').onclick = () => createPlayer();
+            document.getElementById('addPlayerBtn').onclick = () => createPlayer(null, true);
+            document.getElementById('copyBtn').onclick = copyTransactionsToClipboard;
 
             form.onsubmit = async (e) => {
                 e.preventDefault();
@@ -318,7 +354,8 @@
                     // Populate transactions
                     const container = document.getElementById('transactionsList');
                     container.innerHTML = data.transactions.map(t => `
-                        <div class="list-group-item bg-transparent border-secondary d-flex justify-content-between align-items-center py-3">
+                        <div class="list-group-item transaction-item bg-transparent border-secondary d-flex justify-content-between align-items-center py-3"
+                             data-payer="${escapeHTML(t.payer)}" data-receiver="${escapeHTML(t.receiver)}" data-amount="${t.amount.toFixed(2)}">
                             <span><b class="text-danger">${escapeHTML(t.payer)}</b> pays <b class="text-success">${escapeHTML(t.receiver)}</b></span>
                             <span class="fs-5 fw-bold text-white">${t.amount.toFixed(2)}</span>
                         </div>
