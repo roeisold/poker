@@ -2,6 +2,7 @@ from playwright.sync_api import sync_playwright
 import os
 import time
 import subprocess
+import sys
 
 def run_test():
     with sync_playwright() as p:
@@ -43,6 +44,10 @@ def run_test():
         # Check if XSS was triggered
         xss_triggered = page.evaluate("window.xss_triggered")
         print(f"XSS Triggered: {xss_triggered}")
+
+        if xss_triggered:
+            print("XSS VULNERABILITY DETECTED!")
+            sys.exit(1)
 
         page.screenshot(path="verification/xss_repro.png")
         browser.close()
