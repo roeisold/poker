@@ -64,7 +64,7 @@
             <div class="chip-display" id="chipDisplay"></div>
 
             <div class="mt-3">
-                <a href="/chip-setup" class="btn btn-sm btn-outline-light rounded-pill">⚙️ Setup Chip Values</a>
+                <a href="/chip-setup" class="btn btn-sm btn-outline-light rounded-pill" title="Configure poker chip colors and their monetary values">⚙️ Setup Chip Values</a>
             </div>
         </div>
     </div>
@@ -76,14 +76,17 @@
                     <div id="friendsList"></div>
 
                     <div class="d-flex justify-content-between mt-4">
-                        <button type="button" class="btn btn-outline-secondary" id="addPlayerBtn">+ Add Player</button>
-                        <button type="submit" class="btn btn-success px-4 fw-bold">Calculate Debts</button>
+                        <button type="button" class="btn btn-outline-secondary" id="addPlayerBtn" title="Add another player to the game">+ Add Player</button>
+                        <button type="submit" class="btn btn-success px-4 fw-bold" title="Calculate how much each player owes">Calculate Debts</button>
                     </div>
                 </form>
 
                 <div id="resultsCard" class="card bg-dark border-secondary mt-5" style="display:none">
                     <div class="card-body p-4">
-                        <h4 class="text-success mb-4">Settlement Plan</h4>
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h4 class="text-success mb-0">Settlement Plan</h4>
+                            <button id="copyBtn" onclick="copyPlan()" class="btn btn-sm btn-outline-success" title="Copy the settlement transactions to your clipboard">Copy Plan</button>
+                        </div>
 
                         <!-- Player Summary Table -->
                         <h5 class="mb-3">Player Summary</h5>
@@ -106,7 +109,7 @@
                         <h5 class="mb-3 mt-4">Transactions</h5>
                         <div id="transactionsList" class="list-group list-group-flush mb-4"></div>
 
-                        <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100">Reset All Data</button>
+                        <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100" title="Clear all players and start a new game">Reset All Data</button>
                     </div>
                 </div>
             </div>
@@ -185,6 +188,36 @@
             }
         }
 
+        async function copyPlan() {
+            const btn = document.getElementById('copyBtn');
+            const originalText = btn.innerText;
+            const transactions = document.querySelectorAll('.transaction-item');
+
+            if (transactions.length === 0) return;
+
+            const text = Array.from(transactions).map(item => {
+                const payer = item.dataset.payer;
+                const receiver = item.dataset.receiver;
+                const amount = item.dataset.amount;
+                return `${payer} pays ${receiver}: $${amount}`;
+            }).join('\n');
+
+            try {
+                await navigator.clipboard.writeText(text);
+                btn.innerText = '✅ Copied!';
+                btn.classList.remove('btn-outline-success');
+                btn.classList.add('btn-success');
+
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.classList.remove('btn-success');
+                    btn.classList.add('btn-outline-success');
+                }, 2000);
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             const form = document.getElementById('playerForm');
             const friendsList = document.getElementById('friendsList');
@@ -192,11 +225,11 @@
             form.reset();
             friendsList.innerHTML = '';
 
-            const createPlayer = (playerData = null) => {
+            const createPlayer = (playerData = null, focus = false) => {
                 const div = document.createElement('div');
                 div.className = 'friend-entry';
                 const escapedName = escapeHTML(playerData?.name || '');
-                let html = `<div class="row g-3 mb-3 align-items-center"><div class="col-6"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="text" class="friend-name" placeholder="Name" required autocomplete="off" value="${escapedName}"></div></div><div class="col-4"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="number" class="buy-in" placeholder="Buy In" step="0.5" autocomplete="off" value="${playerData?.buyIn || ''}"></div></div><div class="col-2 text-end"><button type="button" class="btn btn-outline-danger remove-player-btn w-100" aria-label="Remove player">×</button></div></div><div class="d-flex flex-wrap justify-content-start">`;
+                let html = `<div class="row g-3 mb-3 align-items-center"><div class="col-6"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="text" class="friend-name" placeholder="Name" required autocomplete="off" value="${escapedName}"></div></div><div class="col-4"><div class="form-control input-wrapper" onclick="this.querySelector('input').focus()"><input type="number" class="buy-in" placeholder="Buy In" step="0.5" autocomplete="off" value="${playerData?.buyIn || ''}"></div></div><div class="col-2 text-end"><button type="button" class="btn btn-outline-danger remove-player-btn w-100" aria-label="Remove player" title="Remove this player">×</button></div></div><div class="d-flex flex-wrap justify-content-start">`;
 
                 selectedChips.forEach(chip => {
                     const chipCount = playerData?.chipCounts?.[chip] || '0';
@@ -210,6 +243,12 @@
 
                 div.innerHTML = html + `</div>`;
                 friendsList.appendChild(div);
+
+                if (focus) {
+                    setTimeout(() => {
+                        div.querySelector('.friend-name').focus();
+                    }, 0);
+                }
 
                 // Add remove button handler
                 div.querySelector('.remove-player-btn').onclick = () => {
@@ -233,7 +272,7 @@
                 createPlayer();
             }
 
-            document.getElementById('addPlayerBtn').onclick = () => createPlayer();
+            document.getElementById('addPlayerBtn').onclick = () => createPlayer(null, true);
 
             form.onsubmit = async (e) => {
                 e.preventDefault();
@@ -318,13 +357,15 @@
                     // Populate transactions
                     const container = document.getElementById('transactionsList');
                     container.innerHTML = data.transactions.map(t => `
-                        <div class="list-group-item bg-transparent border-secondary d-flex justify-content-between align-items-center py-3">
+                        <div class="list-group-item transaction-item bg-transparent border-secondary d-flex justify-content-between align-items-center py-3"
+                             data-payer="${escapeHTML(t.payer)}" data-receiver="${escapeHTML(t.receiver)}" data-amount="${t.amount.toFixed(2)}">
                             <span><b class="text-danger">${escapeHTML(t.payer)}</b> pays <b class="text-success">${escapeHTML(t.receiver)}</b></span>
                             <span class="fs-5 fw-bold text-white">${t.amount.toFixed(2)}</span>
                         </div>
                     `).join('') || '<div class="text-center text-muted">Everyone is even!</div>';
 
                     document.getElementById('resultsCard').style.display = 'block';
+                    document.getElementById('copyBtn').style.display = data.transactions.length > 0 ? 'block' : 'none';
                     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
                 } catch (error) {
                     console.error('Error calculating debts:', error);
