@@ -9,3 +9,7 @@
     - Initial load: ~5.2MB transferred.
     - Subsequent loads: 0MB transferred (loaded from disk/memory cache).
     - Reduces load time for returning visitors from seconds (depending on connection) to near-instant for images.
+
+## 2026-06-22 - [Image Optimization and Comment Placement]
+**Learning:** Converting high-resolution JPEGs to sized WebP assets significantly reduces initial payload. Additionally, placing optimization comments inside iterative loops (like `.map()` or `.forEach()`) in HTML templates causes redundant bloat in the rendered DOM.
+**Action:** Always resize and convert images to WebP for web use. Place explanatory comments above loops to keep the rendered HTML clean.
