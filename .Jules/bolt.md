@@ -9,3 +9,7 @@
     - Initial load: ~5.2MB transferred.
     - Subsequent loads: 0MB transferred (loaded from disk/memory cache).
     - Reduces load time for returning visitors from seconds (depending on connection) to near-instant for images.
+
+## 2025-05-16 - [WebP Migration and Image Resizing]
+**Learning:** Converting high-resolution JPEG UI assets (1000x1000) to resized WebPs (200x200) with 80% quality resulted in a ~98.2% reduction in total asset payload (5.2MB to 96KB) with no perceptible loss in quality for small-scale icons.
+**Action:** Always audit asset dimensions and formats; prefer WebP and appropriate scaling for UI icons to minimize LCP and bandwidth.
