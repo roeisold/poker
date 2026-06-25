@@ -9,3 +9,12 @@
     - Initial load: ~5.2MB transferred.
     - Subsequent loads: 0MB transferred (loaded from disk/memory cache).
     - Reduces load time for returning visitors from seconds (depending on connection) to near-instant for images.
+
+## 2026-06-25 - [WebP Migration and Image Resizing]
+**Learning:** Migrating high-resolution JPEGs (1000x1000) to optimized WebP (200x200) can yield massive payload reductions (98%+) while maintaining sufficient visual quality for UI icons.
+**Action:** Audit static assets for unnecessarily high resolutions and prefer WebP for web-optimized assets.
+
+**Performance Impact:**
+- **What:** Resized 13 chip images from 1000x1000 to 200x200 and converted to WebP (quality=80).
+- **Why:** The 5.2MB initial payload was dominated by oversized JPEG images.
+- **Measurement:** Total static asset size reduced from 5.2MB to ~57KB.
