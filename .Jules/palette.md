@@ -7,3 +7,7 @@
 ## 2025-01-24 - Duplicate Data Prevention
 **Learning:** Preventing duplicate names at the entry point is a simple but high-impact UX win that prevents downstream calculation errors and user confusion.
 **Action:** Implement case-insensitive duplicate checks for list-based inputs.
+
+## 2026-06-29 - Data Extraction for Sharing
+**Learning:** Relying on DOM text for clipboard features is brittle. Using data attributes on the source elements (e.g., `data-payer`) provides a robust way to extract clean data for sharing, even if the UI styling or text formatting changes.
+**Action:** Always use data attributes on source elements when implementing clipboard/copy features from the DOM.
