@@ -9,3 +9,7 @@
     - Initial load: ~5.2MB transferred.
     - Subsequent loads: 0MB transferred (loaded from disk/memory cache).
     - Reduces load time for returning visitors from seconds (depending on connection) to near-instant for images.
+
+## 2026-06-29 - [Image Asset Optimization with WebP]
+**Learning:** Serving large (1000x1000) JPEG assets for small UI icons (22px-50px) created a significant performance bottleneck (5.2MB payload). Resizing to 200x200 and converting to WebP reduced the payload by >98% (~58KB total) without visual degradation.
+**Action:** Always audit asset dimensions against their rendered size and prefer modern formats like WebP for smaller, more efficient payloads.
