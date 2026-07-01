@@ -21,10 +21,7 @@ def run_test():
         page.fill(".friend-name", payload)
         page.fill(".buy-in", "10")
 
-        # Add another player so we have a transaction
-        page.click("#addPlayerBtn")
-        # Wait a bit for the new player entry to appear
-        page.wait_for_selector(".friend-entry:nth-child(2)")
+        # Fill the second player (already exists by default)
         page.fill(".friend-entry:nth-child(2) .friend-name", "Bob")
         page.fill(".friend-entry:nth-child(2) .buy-in", "0")
 
