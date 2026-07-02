@@ -103,7 +103,10 @@
                         </div>
 
                         <!-- Transactions -->
-                        <h5 class="mb-3 mt-4">Transactions</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
+                            <h5 class="mb-0">Transactions</h5>
+                            <button id="copyBtn" class="btn btn-sm btn-outline-primary" style="display: none">Copy Plan</button>
+                        </div>
                         <div id="transactionsList" class="list-group list-group-flush mb-4"></div>
 
                         <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100">Reset All Data</button>
@@ -235,6 +238,30 @@
 
             document.getElementById('addPlayerBtn').onclick = () => createPlayer();
 
+            document.getElementById('copyBtn').addEventListener('click', function() {
+                if (this.innerText.includes('Copied')) return;
+
+                const transactions = Array.from(document.querySelectorAll('.transaction-item')).map(item => {
+                    const payer = item.getAttribute('data-payer');
+                    const receiver = item.getAttribute('data-receiver');
+                    const amount = item.getAttribute('data-amount');
+                    return `${payer} pays ${receiver}: $${amount}`;
+                }).join('\n');
+
+                navigator.clipboard.writeText(transactions).then(() => {
+                    const originalText = this.innerText;
+                    this.innerText = '✅ Copied!';
+                    this.classList.replace('btn-outline-primary', 'btn-outline-success');
+                    setTimeout(() => {
+                        this.innerText = originalText;
+                        this.classList.replace('btn-outline-success', 'btn-outline-primary');
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Failed to copy: ', err);
+                    alert('Failed to copy to clipboard.');
+                });
+            });
+
             form.onsubmit = async (e) => {
                 e.preventDefault();
 
@@ -317,8 +344,11 @@
 
                     // Populate transactions
                     const container = document.getElementById('transactionsList');
+                    const copyBtn = document.getElementById('copyBtn');
+                    copyBtn.style.display = data.transactions.length > 0 ? 'block' : 'none';
+
                     container.innerHTML = data.transactions.map(t => `
-                        <div class="list-group-item bg-transparent border-secondary d-flex justify-content-between align-items-center py-3">
+                        <div class="list-group-item bg-transparent border-secondary d-flex justify-content-between align-items-center py-3 transaction-item" data-payer="${escapeHTML(t.payer)}" data-receiver="${escapeHTML(t.receiver)}" data-amount="${t.amount.toFixed(2)}">
                             <span><b class="text-danger">${escapeHTML(t.payer)}</b> pays <b class="text-success">${escapeHTML(t.receiver)}</b></span>
                             <span class="fs-5 fw-bold text-white">${t.amount.toFixed(2)}</span>
                         </div>
