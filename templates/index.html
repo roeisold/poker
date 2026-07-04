@@ -103,7 +103,12 @@
                         </div>
 
                         <!-- Transactions -->
-                        <h5 class="mb-3 mt-4">Transactions</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
+                            <h5 class="mb-0">Transactions</h5>
+                            <button type="button" id="copyBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3" style="display: none;" aria-label="Copy settlement plan to clipboard">
+                                📋 Copy Plan
+                            </button>
+                        </div>
                         <div id="transactionsList" class="list-group list-group-flush mb-4"></div>
 
                         <button onclick="clearAllData()" class="btn btn-sm btn-outline-secondary w-100">Reset All Data</button>
@@ -235,6 +240,35 @@
 
             document.getElementById('addPlayerBtn').onclick = () => createPlayer();
 
+            // Copy results to clipboard
+            document.getElementById('copyBtn').onclick = function() {
+                if (this.innerText.includes('Copied')) return;
+                const items = document.querySelectorAll('.transaction-item');
+                let text = "Poker Payout Plan:\n";
+                items.forEach(item => {
+                    text += `${item.dataset.payer} pays ${item.dataset.receiver}: $${item.dataset.amount}\n`;
+                });
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(() => {
+                        const originalText = this.innerHTML;
+                        this.innerHTML = '✅ Copied!';
+                        this.classList.remove('btn-outline-primary');
+                        this.classList.add('btn-success');
+                        setTimeout(() => {
+                            this.innerHTML = originalText;
+                            this.classList.remove('btn-success');
+                            this.classList.add('btn-outline-primary');
+                        }, 2000);
+                    }).catch(err => {
+                        console.error('Failed to copy: ', err);
+                        alert('Failed to copy to clipboard');
+                    });
+                } else {
+                    alert('Clipboard API not supported');
+                }
+            };
+
             form.onsubmit = async (e) => {
                 e.preventDefault();
 
@@ -317,12 +351,21 @@
 
                     // Populate transactions
                     const container = document.getElementById('transactionsList');
-                    container.innerHTML = data.transactions.map(t => `
-                        <div class="list-group-item bg-transparent border-secondary d-flex justify-content-between align-items-center py-3">
-                            <span><b class="text-danger">${escapeHTML(t.payer)}</b> pays <b class="text-success">${escapeHTML(t.receiver)}</b></span>
-                            <span class="fs-5 fw-bold text-white">${t.amount.toFixed(2)}</span>
-                        </div>
-                    `).join('') || '<div class="text-center text-muted">Everyone is even!</div>';
+                    const copyBtn = document.getElementById('copyBtn');
+
+                    if (data.transactions && data.transactions.length > 0) {
+                        container.innerHTML = data.transactions.map(t => `
+                            <div class="list-group-item bg-transparent border-secondary d-flex justify-content-between align-items-center py-3 transaction-item"
+                                 data-payer="${escapeHTML(t.payer)}" data-receiver="${escapeHTML(t.receiver)}" data-amount="${t.amount.toFixed(2)}">
+                                <span><b class="text-danger">${escapeHTML(t.payer)}</b> pays <b class="text-success">${escapeHTML(t.receiver)}</b></span>
+                                <span class="fs-5 fw-bold text-white">${t.amount.toFixed(2)}</span>
+                            </div>
+                        `).join('');
+                        copyBtn.style.display = 'block';
+                    } else {
+                        container.innerHTML = '<div class="text-center text-muted py-3">Everyone is even!</div>';
+                        copyBtn.style.display = 'none';
+                    }
 
                     document.getElementById('resultsCard').style.display = 'block';
                     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
