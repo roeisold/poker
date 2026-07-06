@@ -6,32 +6,26 @@ import subprocess
 def run_test():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        page = browser.new_page()
+        context = browser.new_context(permissions=['clipboard-read', 'clipboard-write'])
+        page = context.new_page()
 
         # Navigate to the app
         try:
             page.goto("http://127.0.0.1:5000")
+            page.evaluate("localStorage.clear()")
+            page.reload()
         except Exception as e:
             print(f"Error navigating to page: {e}")
             return
 
         # Add a player with an XSS payload in the name
-        # We need to find the first player name input
         payload = "<img src=x onerror=window.xss_triggered=true>"
-        page.fill(".friend-name", payload)
-        page.fill(".buy-in", "10")
+        page.fill(".friend-entry:nth-child(1) .friend-name", payload)
+        page.fill(".friend-entry:nth-child(1) .buy-in", "10")
 
-        # Add another player so we have a transaction
-        page.click("#addPlayerBtn")
-        # Wait a bit for the new player entry to appear
-        page.wait_for_selector(".friend-entry:nth-child(2)")
+        # Fill the second player
         page.fill(".friend-entry:nth-child(2) .friend-name", "Bob")
         page.fill(".friend-entry:nth-child(2) .buy-in", "0")
-
-        # Give Bob some chips so he's a creditor or debtor
-        # In this case, payer = me (10 buy in, 0 chips), receiver = Bob (0 buy in, some chips)
-        # Wait, let's just make sure Bob has chips.
-        # Find the first chip input for Bob
         page.fill(".friend-entry:nth-child(2) .white-count", "100") # 100 * 0.25 = 25
 
         # Click calculate
@@ -44,7 +38,20 @@ def run_test():
         xss_triggered = page.evaluate("window.xss_triggered")
         print(f"XSS Triggered: {xss_triggered}")
 
-        page.screenshot(path="verification/xss_repro.png")
+        # Check for Copy button
+        copy_btn = page.locator("#copyBtn")
+        print(f"Copy button visible: {copy_btn.is_visible()}")
+
+        if copy_btn.is_visible():
+            copy_btn.click()
+            page.wait_for_function("document.getElementById('copyBtn').innerText.includes('Copied')")
+            print("Copy feedback triggered")
+
+        # Check header hierarchy
+        h2_text = page.locator("h2").first.inner_text()
+        print(f"H2 text: {h2_text}")
+
+        page.screenshot(path="verification/verification_results.png", full_page=True)
         browser.close()
 
 if __name__ == "__main__":
